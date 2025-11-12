@@ -1,0 +1,94 @@
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  patient
+  doctor
+}
+
+enum Session {
+  MORNING
+  NOON
+  EVENING
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String?
+  email        String   @unique
+  role         Role?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  patient Patient?
+  doctor  Doctor?
+}
+
+model Patient {
+  id        Int     @id @default(autoincrement())
+  name      String
+  phone     String?
+  gender    String?
+  age       Int?
+  complaint String?
+
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id])
+
+  appointments Appointment[]
+}
+
+model Doctor {
+  id             Int     @id @default(autoincrement())
+  name           String
+  specialization String?
+  experience     Int?
+  contact        String?
+
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id])
+
+  appointments Appointment[]
+  availability Availability[] 
+}
+
+model Appointment {
+  id              Int               @id @default(autoincrement())
+  appointmentDate DateTime
+  appointmentTime String?
+  session         Session
+  status          AppointmentStatus @default(SCHEDULED)
+  tokenNumber     Int?
+
+  patientId Int
+  doctorId  Int
+
+  patient Patient @relation(fields: [patientId], references: [id])
+  doctor  Doctor  @relation(fields: [doctorId], references: [id])
+}
+
+model Availability {
+  id            Int      @id @default(autoincrement())
+  availableDate DateTime
+  session       Session
+  startTime     String
+  endTime       String
+  isAvailable   Boolean  @default(true)
+
+  doctorId Int
+  doctor   Doctor @relation(fields: [doctorId], references: [id])
+}
